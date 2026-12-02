@@ -1,21 +1,5 @@
 s" ../lib.fs" included
 
-: array
-    create cells allot
-    does> ( n -- addr ) swap cells + ;
-
-: zero-array ( n-addr n -- )
-    cells 0 fill ;
-
-: inc-array-el ( n-addr -- )
-    dup @ 1+ swap !
-;
-
-\ get ptr to array el
-: array-el ( n 0-addr -- addr )
-    swap cells +
-;
-
 : index-of-max-el ( 0-addr size -- n1 )
     0 -rot ( 0 0-addr size )
     0 -rot ( 0 0 0-addr size )

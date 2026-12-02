@@ -54,4 +54,23 @@ create line-buffer max-line 2 + allot
     ['] u. >string-execute 1- ( get rid of trailing space )
 ;
 
+\ e.g. 1000 array p1
+: array
+    create cells allot
+    does> ( n -- addr ) swap cells + ;
+
+\ e.g. 0 p1 zero-array
+: zero-array ( n-addr n -- )
+    cells 0 fill ;
+
+\ e.g. 1 p1 inc-array-el
+: inc-array-el ( n-addr -- )
+    dup @ 1+ swap !
+;
+
+\ get ptr to array el
+\ e.g. 1 0 p1 array-el
+: array-el ( n 0-addr -- addr )
+    swap cells +
+;
 
