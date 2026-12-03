@@ -53,7 +53,7 @@ s" ../lib.fs" included
 
 : process-char-p2 ( buffer -- )
     1 evaluate
-    counts inc-array-el
+    counts [+]
 ;
 
 \ count how many there are of each character
@@ -65,20 +65,20 @@ s" ../lib.fs" included
 
 \ this is the order which will provide the greatest distance
 6 array order
-r 0 order !
-v 1 order !
-b 2 order !
-g 3 order !
-y 4 order !
-o 5 order !
+r 0 order [!]
+v 1 order [!]
+b 2 order [!]
+g 3 order [!]
+y 4 order [!]
+o 5 order [!]
 
 : process-rearranged ( -- )
     \ for each node colour in order
     6 0 do
         \ if there any nodes of this colour
-        i order @ counts @ dup 0<> if
+        i order [@] counts [@] dup 0<> if
             \ first make the journey from the current pos to the first one
-            i order @ travel
+            i order [@] travel
             \ then make the rest of the journeys to nodes of this colour
             1- 6 * +>distance
         then
@@ -86,7 +86,7 @@ o 5 order !
 ;
 
 : calculate-part2 ( buffer count -- )
-    0 counts 6 zero-array
+    counts zero-array
     0 ->distance
     0 ->pos
     cr

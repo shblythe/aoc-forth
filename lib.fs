@@ -55,22 +55,68 @@ create line-buffer max-line 2 + allot
 ;
 
 \ e.g. 1000 array p1
+\ first element is the array size
+\ returns the pointer to the size
 : array
-    create cells allot
-    does> ( n -- addr ) swap cells + ;
+    create
+    dup here !
+    1+ cells allot
+    ;
 
 \ e.g. 0 p1 zero-array
-: zero-array ( n-addr n -- )
-    cells 0 fill ;
-
-\ e.g. 1 p1 inc-array-el
-: inc-array-el ( n-addr -- )
-    dup @ 1+ swap !
-;
+: zero-array ( addr -- )
+    dup 1+ swap @ cells 0 fill ;
 
 \ get ptr to array el
-\ e.g. 1 0 p1 array-el
-: array-el ( n 0-addr -- addr )
-    swap cells +
+\ e.g. 1 p1 []
+: [] ( n addr -- addr )
+    swap 1+ cells +
 ;
+
+\ inc array el
+\ e.g. 1 p1 inc-array-el
+: [+] ( n addr -- )
+    [] dup @ 1+ swap !
+;
+
+\ get array el value
+: [@] ( n addr -- val )
+    [] @
+;
+
+\ store array el value
+: [!] ( val n addr -- )
+    [] !
+;
+
+\ first element is num rows, second is num cols
+\ e.g. rows cols array p1
+: 2array
+    create
+    over here ! ( store rows )
+    dup here cell + ! ( store cols )
+    * 2 + cells allot ;
+
+: zero-2array ( addr -- )
+    dup 2 + swap dup @ 1+ @ * cells 0 fill ;
+
+\ addressable element is at r*num_cols+c (+2)
+: 2[] ( r c addr -- addr )
+    dup >r cell + @ ( r c num_cols ) ( r: addr )
+    rot * + ( r*num_cols+c )
+    2 + cells r> ( el-index addr )
+    + ;
+
+: 2[+] ( r c addr -- )
+    2[] dup @ 1+ swap !
+;
+
+: 2[@] ( r c addr -- val )
+    2[] @
+;
+
+: 2[!] ( val r c addr -- )
+    2[] !
+;
+
 
