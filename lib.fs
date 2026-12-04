@@ -1,3 +1,11 @@
+: exec-time ( xt -- ud )
+  utime 2>r
+  execute
+  utime 2r> d-
+  cr
+  d. ." us" cr
+  ;
+
 0 value fd-in
 0 value fd-out
 65535 constant max-line
@@ -118,5 +126,4 @@ create line-buffer max-line 2 + allot
 : 2[!] ( val r c addr -- )
     2[] !
 ;
-
 
