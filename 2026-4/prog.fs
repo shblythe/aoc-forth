@@ -21,6 +21,8 @@ s" ../lib.fs" included
     drop
 ;
 
+0 value validate-count
+
 \ validate current instruction against a char
 \ If they're equal, or char is '?', then they're valid.
 \ Otherwise invalid.
@@ -43,6 +45,7 @@ s" ../lib.fs" included
             2drop 0
         then
     then
+    1 +>validate-count
 ;
 
 \ validate current instruction set against the string
@@ -91,12 +94,14 @@ s" ../lib.fs" included
 
 \ Takes a filename, calculates the answer to part 1 and displays it
 : calculate-part1 ( buffer count -- )
+    0 ->validate-count
     0 ->total-instructions
     cr
     open-input
     ['] process-line-p1 process-input
     close-input
     total-instructions .
+    validate-count .
 ;
 
 \ workspace to store concatenated string
@@ -112,10 +117,12 @@ create barcode 25000 allot
 
 : calculate-part2 ( buffer count -- )
     0 ->barcode-index
+    0 ->validate-count
     cr
     open-input
     ['] process-line-p2 process-input
     close-input
     barcode barcode-index
     calc-instructions .
+    validate-count .
 ;
