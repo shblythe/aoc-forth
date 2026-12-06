@@ -1,3 +1,9 @@
+[IFDEF] mycode
+    mycode
+[THEN]
+marker mycode
+clearstack
+
 s" ../lib.fs" included
 
 : process-line-p1 ( buffer count -- )
