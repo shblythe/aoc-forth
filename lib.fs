@@ -62,6 +62,55 @@ create line-buffer max-line 2 + allot
     ['] u. >string-execute 1- ( get rid of trailing space )
 ;
 
+\ find index of next occurrence of ch in b-c
+\ return -1 if no match
+: strchr-index ( b c ch -- n )
+    over ( b c ch c )
+    swap >r -rot r> ( c b c ch )
+    scan
+    dup 0= if
+        ( c b1 c1 )
+        2drop drop -1
+    else
+        ( c b1 c1 )
+        swap drop ( c c1 )
+        -
+    then
+;
+
+\ reads the next number from a string, returns the number, and the remainder of the string
+: read-next-number ( b c - b1 c1 n )
+    dup 0= if
+        0
+    else
+        0 -rot 0 -rot >number
+        rot drop ( convert to single )
+        rot
+    then
+;
+
+\ scan the string until the first digit is found, return the remainder of the string
+\ decimal only!
+\ if no digits found, return empty string
+: skip-non-digits ( b c - b1 c1 )
+    dup if
+        dup -rot ( c b c ) ( if none found, use full string length as pos )
+        dup 0 do
+            ( c b c )
+            over i + c@ ( c b c ch )
+            dup '0' >= ( c b c ch ch>='0' )
+            swap '9' <= ( c b c ch>='0' ch<='9' )
+            and if
+                rot drop i -rot ( replace initial count )
+                leave
+            then
+        loop
+        ( c2 b c )
+        -rot over + ( c c2 b+c2 )
+        -rot - ( b+c2 c-c2 )
+    then
+;
+
 \ e.g. 1000 array p1
 \ first element is the array size
 \ returns the pointer to the size
@@ -292,6 +341,8 @@ create line-buffer max-line 2 + allot
         0 over ! ( clear length )
         cell + dup @ free drop ( deallocate memory )
         0 swap ! ( clear pointer )
+    else
+        drop
     then
 ;
 
@@ -300,6 +351,10 @@ create line-buffer max-line 2 + allot
     swap cell + @ ( size addr )
     swap ( low-addr size )
     over + cell - ( low-addr high-addr )
+;
+
+: set-size ( set -- )
+    @ cell /
 ;
 
 : -set-add ( item set -- )
@@ -346,10 +401,37 @@ create line-buffer max-line 2 + allot
 : set-sum ( set -- sum )
     set-bounds ( addr-low addr-high )
     0 -rot ( sum addr-low addr-high )
-    cell + swap do
+    cell + swap ?do
         ( sum )
         i @ +
     cell +loop
+;
+
+\ make set2 the union of set1 and set2
+: set-union ( set1 set2 -- )
+    swap set-bounds cell + swap ?do
+        i @ over set-add
+    cell +loop
+    drop
+;
+
+\ copy set1 to set2
+: set-copy ( set1 set2 -- )
+    dup set-clear
+    set-union
+;
+
+\ make set3 the set consisting of all the members of set2 which don't appear in set1
+: set-disjoint ( set1 set2 set3 -- )
+    dup set-clear
+    -rot ( set3 set1 set2 )
+    set-bounds cell + swap ?do
+        ( set3 set1 )
+        i @ over set-contains 0= if
+            over i @ swap set-add
+        then
+    cell +loop
+    2drop
 ;
 
 : .set ( set -- )
