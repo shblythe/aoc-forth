@@ -111,14 +111,29 @@ create line-buffer max-line 2 + allot
     then
 ;
 
+: str> ( b1 c1 b2 c2 -- f )
+    2over 2over str= >r
+    str< r> or 0=
+;
+
+: -array
+    dup here !
+    1+ cells allot
+;
+
 \ e.g. 1000 array p1
 \ first element is the array size
 \ returns the pointer to the size
 : array
     create
-    dup here !
-    1+ cells allot
-    ;
+    -array
+;
+
+: d-array ( n -- addr )
+    here >r
+    -array
+    r>
+;
 
 \ e.g. 0 p1 zero-array
 : zero-array ( addr -- )
@@ -320,7 +335,9 @@ create line-buffer max-line 2 + allot
     .cells
 ;
 
-\ Naive set implementation
+\
+\ * Naive set implementation
+\
 
 \ e.g. set s1
 \ first element is the current size
@@ -438,3 +455,172 @@ create line-buffer max-line 2 + allot
     set-bounds
     .cells
 ;
+
+\
+\ * Tuple implementation
+\
+begin-structure s-tuple ( -- u )
+    field: tuple-a ( tuple -- u1 )
+    field: tuple-b ( tuple -- u2 )
+end-structure
+
+: tuple
+    create
+    s-tuple allot
+;
+
+: d-tuple ( a b -- addr )
+    here
+    s-tuple allot
+    ( a b here )
+    dup >r
+    rot over ( b here a here )
+    tuple-a !
+    tuple-b !
+    r>
+;
+
+: .tuple ( -- addr )
+    ." ( " dup tuple-a @ . ." , " tuple-b @ . ." )" cr
+;
+
+: @tuple ( addr -- a b )
+    dup tuple-a @ swap tuple-b @
+;
+
+
+\
+\ * Naive dictionary implementation
+\ * Uses tuples to match string to address
+\
+\ Implemented as a linked list of pointers to tuple
+\ tuple(
+\   tuple(
+\       tuple (addr-key, count-key),
+\       addr-value
+\   ),
+\   next
+\ )
+
+
+: -dict-node ( key-b key-c value -- addr )
+    -rot s" " s+ ( allocate new string for key )
+    d-tuple ( create tuple of string )
+    swap d-tuple ( create tuple of key,value )
+    0 d-tuple ( create tuple of node,next )
+;
+
+: d-dictionary ( -- addr )
+    0 ( 0 addr indicates an empty dictionary )
+;
+
+: -dict-node-key ( addr -- addr )
+    tuple-a @ tuple-a @
+;
+
+: -dict-node-key-str ( addr -- buff count )
+    -dict-node-key @tuple
+;
+
+: -dict-node-value ( addr1 -- addr2 )
+    tuple-a @ tuple-b @
+;
+
+: -dict-node-next ( addr1 -- addr2 )
+    tuple-b @
+;
+
+: -dict-node-set-next ( addr-next addr-node -- )
+    tuple-b !
+;
+
+: -dict-node-set-value ( value addr-node -- )
+    tuple-a @ tuple-b !
+;
+
+: .dict-node ( addr-node -- )
+    dup -dict-node-key-str type ."  -> " -dict-node-value . cr
+;
+
+: .dict ( dict -- )
+    begin
+        ?dup
+        while ( dict != 0 )
+            dup .dict-node
+            -dict-node-next
+    repeat
+;
+
+\ searches the dictionary for the key, if found f=true and
+\ addr-tuple points to the tuple(key,value) else
+\ f=false, and addr-entry contains the last entry *before* where
+\ this one would sit, or 0 if it should sit first in the list.
+
+\ 1. set prev-key to 0
+\ 2. 
+: -dictionary-find ( addr-srch-key dict -- addr-entry f )
+    0 -rot ( prev-node addr-srch-key dict )
+    begin
+        ." 1: " .s cr
+        dup 0<> if ( prev-node addr-srch-key dict )
+            over @tuple ( prev-node addr-srch-key dict srch-b srch-c )
+            ." 2: " .s cr
+            third -dict-node-key-str ( prev-node addr-key dict srch-b srch-c dict-b dict-c )
+            str>
+            ." 3: " .s cr
+        else
+            0
+        then
+        while
+            ." 4: " .s cr
+            rot drop dup -rot ( set prev-node to current )
+            -dict-node-next
+    repeat
+    ." 5: " .s cr
+    ( prev-node addr-srch-key dict )
+    dup 0= if
+        drop drop 0
+    else
+        over @tuple third -dict-node-key-str str= if
+            rot drop swap drop -1
+        else
+            drop drop 0
+        then
+    then
+;
+
+: dictionary-find ( srch-key srch-count dict -- addr-entry f )
+    -rot d-tuple swap -dictionary-find
+;
+
+\ Adds a node to the dictionary, or updates an existing node
+\ returns the address of the dictionary (it may move if our new node becomes the first!)
+: dictionary-add ( addr-key count-key value dict -- dict )
+    >r -dict-node r> ( node dict )
+    over -dict-node-key ( node dict node-key )
+    over -dictionary-find ( node dict found-node f=found )
+    if
+        ( node found )
+        ( node dict found-node )
+        rot -dict-node-value ( dict found-node new-value )
+        swap -dict-node-set-value
+        ( dict )
+    else
+        ( node not found )
+        ?dup 0= if
+            ( insert at start )
+            ( node dict )
+            over ( node dict node )
+            -dict-node-set-next
+            ( node ) ( new head )
+        else
+            ( insert after found node )
+            ( node dict found-node )
+            rot ( dict found-node node )
+            over -dict-node-next ( dict found-node node next-node )
+            over -dict-node-set-next ( dict found-node node )
+            swap -dict-node-set-next ( dict )
+        then
+    then
+;
+
