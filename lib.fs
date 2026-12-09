@@ -561,22 +561,17 @@ end-structure
 : -dictionary-find ( addr-srch-key dict -- addr-entry f )
     0 -rot ( prev-node addr-srch-key dict )
     begin
-        ." 1: " .s cr
         dup 0<> if ( prev-node addr-srch-key dict )
             over @tuple ( prev-node addr-srch-key dict srch-b srch-c )
-            ." 2: " .s cr
             third -dict-node-key-str ( prev-node addr-key dict srch-b srch-c dict-b dict-c )
             str>
-            ." 3: " .s cr
         else
             0
         then
         while
-            ." 4: " .s cr
             rot drop dup -rot ( set prev-node to current )
             -dict-node-next
     repeat
-    ." 5: " .s cr
     ( prev-node addr-srch-key dict )
     dup 0= if
         drop drop 0
@@ -591,6 +586,15 @@ end-structure
 
 : dictionary-find ( srch-key srch-count dict -- addr-entry f )
     -rot d-tuple swap -dictionary-find
+;
+
+: dictionary-get ( srch-key srch-count dict -- addr-entry f )
+    dictionary-find
+    if
+        -dict-node-value
+    else
+        drop 0
+    then
 ;
 
 \ Adds a node to the dictionary, or updates an existing node

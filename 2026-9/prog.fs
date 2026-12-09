@@ -7,7 +7,7 @@ clearstack
 s" ../lib.fs" included
 
 \ Here the circuit will be an array of string tuples (carrying addr,count)
-140 constant circuit-size
+141 constant circuit-size
 circuit-size array circuit
 
 : clear-circuit
@@ -113,22 +113,22 @@ circuit-size array circuit
 
 : cell-above-obstructs ( r c -- f )
     go-up 2dup cell-obstructed -rot
-    get-circuit-r-c dup 'J' = swap 'L' = or or
+    get-circuit-r-c dup 'J' = over 'L' = rot '-' = or or or
 ;
 
 : cell-below-obstructs ( r c -- f )
     go-down 2dup cell-obstructed -rot
-    get-circuit-r-c dup 'F' = swap '7' = or or
+    get-circuit-r-c dup 'F' = over '7' = rot '-' = or or or
 ;
 
 : cell-left-obstructs ( r c -- f )
     go-left 2dup cell-obstructed -rot
-    get-circuit-r-c dup 'J' = swap '7' = or or
+    get-circuit-r-c dup 'J' = over '7' = rot '|' = or or or
 ;
 
 : cell-right-obstructs ( r c -- f )
     go-right 2dup cell-obstructed -rot
-    get-circuit-r-c dup 'L' = swap 'F' = or or
+    get-circuit-r-c dup 'L' = over 'F' = rot '|' = or or or
 ;
 
 \ returns 0 if no change
@@ -141,13 +141,27 @@ circuit-size array circuit
         2drop 'L'
     else 2dup cell-right-obstructs -rot 2dup cell-below-obstructs -rot 2swap and if
         2drop 'J'
+    else 2dup cell-above-obstructs -rot 2dup cell-below-obstructs -rot 2swap and if
+        2drop '-'
+    else 2dup cell-right-obstructs -rot 2dup cell-left-obstructs -rot 2swap and if
+        2drop '|'
     else 2dup cell-left-connects -rot 2dup cell-right-connects -rot 2swap and if
         2drop '-'
     else 2dup cell-above-connects -rot 2dup cell-below-connects -rot 2swap and if
         2drop '|'
+    else 2dup cell-above-connects -rot 2dup cell-right-connects -rot 2swap and if
+        2drop 'L'
+    else 2dup cell-above-connects -rot 2dup cell-left-connects -rot 2swap and if
+        2drop 'J'
+    else 2dup cell-below-connects -rot 2dup cell-right-connects -rot 2swap and if
+        2drop 'F'
+    else 2dup cell-below-connects -rot 2dup cell-left-connects -rot 2swap and if
+        2drop '7'
     else
         2drop 0
-    then then then then then then
+    then then then then
+    then then then then
+    then then then then
 ;
 
 : try-broken-traces ( -- f=changed )
@@ -174,6 +188,37 @@ circuit-size array circuit
     repeat
 ;
 
+d-dictionary value trace-us
+s" |" 2  trace-us dictionary-add ->trace-us
+s" -" 3  trace-us dictionary-add ->trace-us
+s" F" 5  trace-us dictionary-add ->trace-us
+s" 7" 7  trace-us dictionary-add ->trace-us
+s" L" 11 trace-us dictionary-add ->trace-us
+s" J" 13 trace-us dictionary-add ->trace-us
+
+s" X" drop constant trace-ch-addr
+
+: get-trace-us ( ch -- u )
+    trace-ch-addr c!
+    trace-ch-addr 1 trace-us dictionary-get
+;
+
+: position-factor ( r c -- u )
+    1000 * + 1+
+;
+
+: calculate-print-cost ( -- u )
+    0
+    circuit-size 0 do ( j = row )
+        circuit-size 0 do ( i = col )
+            j i 2dup get-circuit-r-c get-trace-us -rot
+            position-factor
+            *
+            +
+        loop
+    loop
+;
+
 \ Takes a filename, calculates the answer to part 1 and displays it
 : calculate-part1 ( buffer count -- )
     cr
@@ -182,6 +227,8 @@ circuit-size array circuit
     open-input
     ['] process-line-p1 process-input
     close-input
+    fix-broken-traces
+    calculate-print-cost . cr
 ;
 
 : process-line-p2 ( buffer count -- )
