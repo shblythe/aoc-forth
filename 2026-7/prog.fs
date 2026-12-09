@@ -6,6 +6,17 @@ clearstack
 
 s" ../lib.fs" included
 
+0 constant known
+1 constant relative
+2 constant between
+
+\ Ideas on how to solve.
+\ Store the location instructions as a map from location to instruction.
+\ Each instruction is one of the following tuples:
+\ (known, (x,y))
+\ (relative, (location, (+x, +y)))
+\ (between, (location1, location2))
+
 : process-line-p1 ( buffer count -- )
     type cr
 ;
